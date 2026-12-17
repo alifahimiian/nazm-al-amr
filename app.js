@@ -1,0 +1,87 @@
+(() => {
+const $ = id => document.getElementById(id);
+const categories = ["مطالعه فقه","مباحثه فقه","مطالعه اصول","مباحثه اصول ۱","مباحثه اصول ۲","مطالعه فلسفه","مباحثه فلسفه","مطالعات جنبی","مدرسه راهبری"];
+const methodTemplates = {
+  maka: [
+    {title:"مرحله صفر: فهم ساختار",items:[
+      "ایجاد نمودار بر اساس تیترهای اصلی باب به کمک AI",
+      "محدوده‌بندی باب مورد مطالعه به کمک AI"
+    ]},
+    {title:"مرحله اول: خوانش فهمی / تصوری",groups:[
+      {title:"۱. فهم متن",items:["فهم لغات پیچیده یا ناآشنا","فهم نسبت و رابطه میان جملات (نظام گزاره‌ها)","طرح سؤال فهمی از متن و پاسخ به آن","مراجعه به شروح/لغتنامه در صورت نیاز"]},
+      {title:"۲. فهم محتوا",items:["تصویر استدلال در قالب قیاس منطقی","تشخیص جنس استدلال (قاعده فقهی/اصولی، استظهار، نقل و ...)"]},
+      {title:"۳. تکمیل ساختار",items:["تکمیل بخش مطالعه شده در نمودار کلّی ابتدایی"]}
+    ]},
+    {title:"مرحله دوم: خوانش انتقادی / تصدیقی",items:[
+      "ایجاد سؤال تصدیقی و انتقادی نسبت به گزاره‌ها",
+      "تلاش برای یافتن مدّعا یا دلیل جایگزین در صورت ردّ گزاره‌های متن",
+      "مطالعه حواشی/متون فراتر برای فهم زاویه دید و روش انتقادی آن‌ها"
+    ]}
+  ],
+  ras: [
+    {title:"مرحله صفر: فهم ساختار",items:[
+      "ایجاد نمودار بر اساس تیترهای اصلی باب به کمک AI",
+      "محدوده‌بندی باب مورد مطالعه به کمک AI"
+    ]},
+    {title:"مرحله اول: خوانش فهمی / تصوری",groups:[
+      {title:"۱. فهم متن",items:["فهم لغات پیچیده یا ناآشنا","فهم نسبت و رابطه میان جملات (نظام گزاره‌ها)","طرح سؤال فهمی از متن و پاسخ به آن","مراجعه به شروح/لغتنامه در صورت نیاز"]},
+      {title:"۲. فهم محتوا",items:["تصویر استدلال در قالب قیاس منطقی","تشخیص جنس استدلال (قاعده فقهی/اصولی، استظهار، نقل و ...)"]},
+      {title:"۳. تکمیل ساختار",items:["تکمیل بخش مطالعه شده در نمودار کلّی ابتدایی"]}
+    ]},
+    {title:"مرحله دوم: خوانش انتقادی / تصدیقی",items:[
+      "ایجاد سؤال تصدیقی و انتقادی نسبت به گزاره‌ها",
+      "تلاش برای یافتن مدّعا یا دلیل جایگزین در صورت ردّ گزاره‌های متن",
+      "مطالعه حواشی/متون فراتر برای فهم زاویه دید و روش انتقادی آن‌ها"
+    ]}
+  ],
+  philo: [{title:"چک‌لیست فلسفه",items:["مطالعه متن","نمودار","فراتر"]}]
+};
+let db, selectedDate = dateKey(new Date()), selectedMethod = "maka", calendarMonth = new Date();
+const fa = n => new Intl.NumberFormat("fa-IR").format(n);
+function dateKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function parseKey(k){const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)}
+function faDate(k, opts={weekday:"long",year:"numeric",month:"long",day:"numeric"}){return new Intl.DateTimeFormat("fa-IR-u-ca-persian",opts).format(parseKey(k))}
+function todayKey(){return dateKey(new Date())}
+function weekStart(d){const x=new Date(d);let day=x.getDay();let diff=(day+1)%7;x.setDate(x.getDate()-diff);x.setHours(0,0,0,0);return x}
+function addDays(d,n){let x=new Date(d);x.setDate(x.getDate()+n);return x}
+function getDay(k){return new Promise(resolve=>{const tx=db.transaction("days","readonly");const req=tx.objectStore("days").get(k);req.onsuccess=()=>resolve(req.result||blankDay(k));req.onerror=()=>resolve(blankDay(k))})}
+function blankDay(k){return {key:k,tasks:{p1:[],p2:[]},meetings:[],reflection:"",sessions:[],methods:{maka:{range:"",checks:{}},ras:{range:"",checks:{}},philo:{range:"",checks:{}}}}}
+function saveDay(day){return new Promise((resolve,reject)=>{const tx=db.transaction("days","readwrite");tx.objectStore("days").put(day);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error)})}
+function allDays(){return new Promise(resolve=>{const req=db.transaction("days","readonly").objectStore("days").getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>resolve([])})}
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open("RoozPlannerDB",1);req.onupgradeneeded=()=>req.result.createObjectStore("days",{keyPath:"key"});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+let currentDay;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1800)}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function updateDateLabels(){const d=faDate(selectedDate);$("topDate").textContent=faDate(todayKey(),{weekday:"short",month:"long",day:"numeric"});$("todayPill").textContent=faDate(todayKey(),{weekday:"long",month:"long",day:"numeric"});$("plannerDate").textContent=d;$("trackerDate").textContent=d;$("methodDate").textContent=d;$("welcomeTitle").textContent=selectedDate===todayKey()?"روزت رو بساز.":"مرور یک روز گذشته"}
+async function refresh(){currentDay=await getDay(selectedDate);updateDateLabels();renderTasks();renderMeetings();$("reflection").value=currentDay.reflection||"";renderProgress();renderTracker();renderMethod()}
+function renderTasks(){["p1","p2"].forEach(key=>{const list=$(key+"List");list.innerHTML="";const tasks=currentDay.tasks[key]||[];$(key+"Count").textContent=fa(tasks.filter(t=>t.done).length)+"/"+fa(tasks.length);if(!tasks.length){list.innerHTML='<li class="empty">هنوز کاری اضافه نشده.</li>';return}tasks.forEach(task=>{const li=document.createElement("li");li.className="task-item"+(task.done?" done":"");li.innerHTML=`<input type="checkbox" ${task.done?"checked":""} aria-label="انجام شد"><span class="task-text">${escapeHTML(task.text)}</span><button class="delete-btn" aria-label="حذف">×</button>`;li.querySelector("input").onchange=async e=>{task.done=e.target.checked;await saveDay(currentDay);renderTasks();renderProgress()};li.querySelector("button").onclick=async()=>{currentDay.tasks[key]=tasks.filter(t=>t.id!==task.id);await saveDay(currentDay);renderTasks();renderProgress()};list.appendChild(li)})})}
+function addTask(key,text){currentDay.tasks[key].push({id:crypto.randomUUID(),text,done:false});saveDay(currentDay).then(()=>{renderTasks();renderProgress()})}
+$("p1Form").onsubmit=e=>{e.preventDefault();const v=$("p1Input").value.trim();if(v){addTask("p1",v);$("p1Input").value=""}};
+$("p2Form").onsubmit=e=>{e.preventDefault();const v=$("p2Input").value.trim();if(v){addTask("p2",v);$("p2Input").value=""}};
+function renderMeetings(){const root=$("meetingList");root.innerHTML="";if(!currentDay.meetings.length){root.innerHTML='<li class="empty">جلسه‌ای ثبت نشده.</li>';return}currentDay.meetings.sort((a,b)=>(a.time||"").localeCompare(b.time||"")).forEach(m=>{const li=document.createElement("li");li.className="meeting-item";li.innerHTML=`<span class="meeting-time">${m.time?escapeHTML(m.time):"—"}</span><span class="meeting-name">${escapeHTML(m.title)}</span><button class="delete-btn" aria-label="حذف">×</button>`;li.querySelector("button").onclick=async()=>{currentDay.meetings=currentDay.meetings.filter(x=>x.id!==m.id);await saveDay(currentDay);renderMeetings()};root.appendChild(li)})}
+$("meetingForm").onsubmit=async e=>{e.preventDefault();const title=$("meetingTitle").value.trim();if(!title)return;currentDay.meetings.push({id:crypto.randomUUID(),title,time:$("meetingTime").value});await saveDay(currentDay);$("meetingTitle").value="";$("meetingTime").value="";renderMeetings()};
+let reflectTimer;$("reflection").oninput=()=>{clearTimeout(reflectTimer);$("reflectionStatus").textContent="در حال ذخیره...";reflectTimer=setTimeout(async()=>{currentDay.reflection=$("reflection").value;await saveDay(currentDay);$("reflectionStatus").textContent="ذخیره شد"} ,400)};
+function renderProgress(){const all=[...currentDay.tasks.p1,...currentDay.tasks.p2],done=all.filter(t=>t.done).length,p=all.length?Math.round(done/all.length*100):0;$("progressPercent").textContent=fa(p)+"٪";$("progressBar").style.width=p+"%";$("progressText").textContent=all.length?`${fa(done)} کار از ${fa(all.length)} کار انجام شده است.`:"هنوز کاری ثبت نشده است."}
+function initTracker(){ $("sessionCategory").innerHTML=categories.map(c=>`<option>${c}</option>`).join("")}
+$("sessionForm").onsubmit=async e=>{e.preventDefault();const minutes=Number($("sessionMinutes").value);if(!Number.isInteger(minutes)||minutes<1||minutes>1440){toast("مدت را بین ۱ تا ۱۴۴۰ دقیقه وارد کن.");return}currentDay.sessions.push({id:crypto.randomUUID(),category:$("sessionCategory").value,minutes,note:$("sessionNote").value.trim(),time:new Date().toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})});await saveDay(currentDay);$("sessionMinutes").value="";$("sessionNote").value="";renderTracker();toast("نوبت ثبت شد.")};
+function sumByCategory(sessions){const sums={};categories.forEach(c=>sums[c]=0);sessions.forEach(s=>sums[s.category]=(sums[s.category]||0)+s.minutes);return sums}
+function renderTracker(){const sums=sumByCategory(currentDay.sessions),total=currentDay.sessions.reduce((a,s)=>a+s.minutes,0);$("dailyTotal").textContent=fa(total)+" دقیقه";$("dailySummary").innerHTML=`<div class="summary-card"><strong>${fa(total)}</strong><span>مجموع امروز · دقیقه</span></div><div class="summary-card"><strong>${fa(currentDay.sessions.length)}</strong><span>تعداد نوبت‌ها</span></div><div class="summary-card"><strong>${fa(Math.floor(total/60))}س ${fa(total%60)}د</strong><span>معادل زمانی</span></div>`;
+$("sessionList").innerHTML="";if(!currentDay.sessions.length)$("sessionList").innerHTML='<div class="empty">هنوز نوبتی ثبت نشده.</div>';[...currentDay.sessions].reverse().forEach(s=>{const row=document.createElement("div");row.className="session-row";row.innerHTML=`<div class="session-info"><strong>${escapeHTML(s.category)}</strong><small>${escapeHTML(s.time||"")}${s.note?" · "+escapeHTML(s.note):""}</small></div><span class="minutes">${fa(s.minutes)} دقیقه</span><button class="delete-btn" aria-label="حذف">×</button>`;row.querySelector("button").onclick=async()=>{currentDay.sessions=currentDay.sessions.filter(x=>x.id!==s.id);await saveDay(currentDay);renderTracker()};$("sessionList").appendChild(row)});
+$("weeklySummary").innerHTML=categories.map(c=>`<div class="weekly-item"><span>${c}</span><strong id="wk-${categories.indexOf(c)}">…</strong></div>`).join("");renderWeekly()}
+async function renderWeekly(){const start=weekStart(parseKey(selectedDate)),end=addDays(start,6);$("weekRange").textContent=faDate(dateKey(start),{month:"short",day:"numeric"})+" تا "+faDate(dateKey(end),{month:"short",day:"numeric"});const days=await allDays();const week=days.filter(d=>{const x=parseKey(d.key);return x>=start&&x<=end});const totals=Object.fromEntries(categories.map(c=>[c,0]));week.forEach(d=>(d.sessions||[]).forEach(s=>totals[s.category]=(totals[s.category]||0)+s.minutes));categories.forEach((c,i)=>{const el=$("wk-"+i);if(el)el.textContent=fa(totals[c])+" دقیقه"});drawChart(week,start)}
+function drawChart(days,start){const canvas=$("weeklyChart"),ctx=canvas.getContext("2d"),w=canvas.clientWidth||600,h=230,dpr=window.devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);const totals=Array.from({length:7},(_,i)=>{const k=dateKey(addDays(start,i));const day=days.find(x=>x.key===k);return(day?.sessions||[]).reduce((a,s)=>a+s.minutes,0)});const max=Math.max(60,...totals),left=28,right=10,top=18,bottom=32,chartH=h-top-bottom,barW=Math.min(34,(w-left-right)/11),gap=(w-left-right-7*barW)/6;ctx.strokeStyle="#e9e5db";ctx.fillStyle="#83918a";ctx.font="10px Vazirmatn, sans-serif";ctx.textAlign="center";for(let j=0;j<4;j++){let y=top+chartH*j/3;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText(fa(Math.round(max*(1-j/3))),left-12,y+3)}totals.forEach((v,i)=>{const x=left+i*(barW+gap),bh=v/max*(chartH-8);ctx.fillStyle="#3b8f86";ctx.beginPath();ctx.roundRect(x,top+chartH-bh,barW,bh,6);ctx.fill();ctx.fillStyle="#74817b";ctx.fillText(["ش","ی","د","س","چ","پ","ج"][i],x+barW/2,h-9)})}
+function renderMethod(){const data=currentDay.methods[selectedMethod]||{range:"",checks:{}};$("studyRange").value=data.range||"";const root=$("checklistRoot");root.innerHTML="";let total=0,done=0;methodTemplates[selectedMethod].forEach((stage,si)=>{const card=document.createElement("article");card.className="method-stage";card.innerHTML=`<h3>${stage.title}</h3>`;const addItems=(items,prefix)=>items.forEach((item,i)=>{const key=prefix+"-"+i;total++;if(data.checks[key])done++;const label=document.createElement("label");label.className="check-row"+(data.checks[key]?" checked":"");label.innerHTML=`<input type="checkbox" ${data.checks[key]?"checked":""}><span>${escapeHTML(item)}</span>`;label.querySelector("input").onchange=async e=>{data.checks[key]=e.target.checked;currentDay.methods[selectedMethod]=data;await saveDay(currentDay);renderMethod()};card.appendChild(label)});if(stage.items)addItems(stage.items,"s"+si);if(stage.groups)stage.groups.forEach((g,gi)=>{const h=document.createElement("h4");h.textContent=g.title;card.appendChild(h);addItems(g.items,"s"+si+"g"+gi)});root.appendChild(card)});$("methodProgress").textContent=fa(done)+" از "+fa(total)+" مورد"}
+$("studyRange").oninput=()=>{const d=currentDay.methods[selectedMethod];d.range=$("studyRange").value;saveDay(currentDay)};
+document.querySelectorAll(".method-tab").forEach(b=>b.onclick=()=>{selectedMethod=b.dataset.method;document.querySelectorAll(".method-tab").forEach(x=>x.classList.toggle("active",x===b));renderMethod()});
+function hasData(d){return (d.tasks?.p1?.length||d.tasks?.p2?.length||d.meetings?.length||d.reflection||d.sessions?.length||Object.values(d.methods||{}).some(m=>m.range||Object.values(m.checks||{}).some(Boolean)))}
+function persianMonthKey(d){const p=new Intl.DateTimeFormat("en-US-u-ca-persian",{year:"numeric",month:"numeric"}).formatToParts(d);return p.find(x=>x.type==="year").value+"-"+p.find(x=>x.type==="month").value}
+function persianMonthBounds(anchor){const key=persianMonthKey(anchor);let first=new Date(anchor);while(persianMonthKey(addDays(first,-1))===key)first=addDays(first,-1);let last=new Date(anchor);while(persianMonthKey(addDays(last,1))===key)last=addDays(last,1);return {first,last}}
+async function renderCalendar(){const {first,last}=persianMonthBounds(calendarMonth);$("monthTitle").textContent=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long"}).format(calendarMonth);const offset=(first.getDay()+1)%7,daysIn=Math.round((last-first)/86400000)+1;const all=await allDays(),set=new Set(all.filter(hasData).map(d=>d.key));const grid=$("calendarGrid");grid.innerHTML="";for(let i=0;i<offset;i++){const s=document.createElement("span");grid.appendChild(s)}for(let i=0;i<daysIn;i++){const date=addDays(first,i),k=dateKey(date),b=document.createElement("button");b.className="day-cell"+(k===selectedDate?" selected":"")+(k===todayKey()?" today":"")+(set.has(k)?" has-data":"");b.textContent=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{day:"numeric"}).format(date);b.onclick=async()=>{selectedDate=k;await refresh();await renderCalendar();renderArchive()};grid.appendChild(b)}}
+$("prevMonth").onclick=async()=>{calendarMonth=addDays(persianMonthBounds(calendarMonth).first,-1);await renderCalendar()};$("nextMonth").onclick=async()=>{calendarMonth=addDays(persianMonthBounds(calendarMonth).last,1);await renderCalendar()};
+async function renderArchive(){const d=await getDay(selectedDate),root=$("archiveRoot");let html=`<article class="panel"><h3 class="archive-title">${faDate(selectedDate)}</h3>`;const tasks=[...(d.tasks.p1||[]).map(t=>({...t,priority:"اولویت ۱"})),...(d.tasks.p2||[]).map(t=>({...t,priority:"اولویت ۲"}))];html+='<div class="archive-block"><h4>برنامه روزانه</h4>';html+=tasks.length?tasks.map(t=>`<div class="archive-task ${t.done?"done":""}">${t.done?"✓":"○"} ${escapeHTML(t.text)} <span class="muted">(${t.priority})</span></div>`).join(""):'<p class="muted">کاری ثبت نشده.</p>';html+=(d.meetings||[]).map(m=>`<p>جلسه: ${escapeHTML(m.time||"بدون ساعت")} · ${escapeHTML(m.title)}</p>`).join("");html+=`</div><div class="archive-block"><h4>یادداشت شبانه</h4><p>${d.reflection?escapeHTML(d.reflection):"یادداشتی ثبت نشده."}</p></div>`;
+const sums=sumByCategory(d.sessions||[]),total=(d.sessions||[]).reduce((a,s)=>a+s.minutes,0);html+=`<div class="archive-block"><h4>مطالعه و مباحثه · مجموع ${fa(total)} دقیقه</h4><div class="archive-tags">${categories.filter(c=>sums[c]).map(c=>`<span class="archive-tag">${c}: ${fa(sums[c])} دقیقه</span>`).join("")||"موردی ثبت نشده."}</div></div>`;
+html+='<div class="archive-block"><h4>روش مطالعه</h4>';["maka","ras","philo"].forEach((key,i)=>{const m=d.methods[key],names=["مکاسب","رسائل","فلسفه"],allKeys=Object.keys(m.checks||{}),checked=allKeys.filter(k=>m.checks[k]).length;html+=`<p><strong>${names[i]}</strong> · محدوده: ${escapeHTML(m.range||"ثبت نشده")} · ${fa(checked)} مورد انجام‌شده</p>`});html+='</div></article>';root.innerHTML=html}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=async()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+b.dataset.tab));if(b.dataset.tab==="calendar"){calendarMonth=parseKey(selectedDate);await renderCalendar();await renderArchive()}if(b.dataset.tab==="tracker")await renderWeekly()});
+async function init(){db=await openDB();initTracker();await refresh();await renderCalendar();await renderArchive();window.addEventListener("resize",()=>{if($("page-tracker").classList.contains("active"))renderWeekly()})}
+init().catch(e=>{console.error(e);toast("خطا در راه‌اندازی برنامه")});
+})();

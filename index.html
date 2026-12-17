@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#174b50">
+  <meta name="description" content="نظم الامر؛ پلنر شخصی روزانه و پیگیری مطالعه">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <title>نظم الامر | پلنر شخصی</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark"><img src="icon-192.png" alt="نشان نظم الامر"></div><div><strong>نظم الامر</strong><small>پلنر شخصی</small></div></div>
+    <div class="top-date" id="topDate"></div>
+  </header>
+
+  <main>
+    <section class="quote-banner">
+      <div class="quote-mark">“</div>
+      <p>جوانی‌تان را قدر بدانید. میدان وسیعی در مقابل شماست، ان‌شاءالله ۷۰ سال دیگر، ۶۰ سال دیگر شما در این دنیا حضور خواهید داشت و کار خواهید داشت. از این فرصت استفاده کنید. برای این فرصت طولانی برنامه‌ریزی کنید.</p>
+      <span>— حضرت آیت‌الله خامنه‌ای</span>
+    </section>
+    <section class="welcome">
+      <div><p class="eyebrow">امروز چه خبر؟</p><h1 id="welcomeTitle">روزت رو بساز.</h1><p class="muted">قدم‌های کوچک، پیشرفت‌های واقعی.</p></div>
+      <div class="date-pill" id="todayPill"></div>
+    </section>
+
+    <nav class="tabs" aria-label="بخش‌های برنامه">
+      <button class="tab active" data-tab="planner">برنامه روزانه</button>
+      <button class="tab" data-tab="tracker">ثبت زمان</button>
+      <button class="tab" data-tab="method">روش مطالعه</button>
+      <button class="tab" data-tab="calendar">تقویم</button>
+    </nav>
+
+    <section class="page active" id="page-planner">
+      <div class="section-head"><div><p class="eyebrow">برنامه‌ریزی روزانه</p><h2>کارهای امروز</h2></div><span class="date-label" id="plannerDate"></span></div>
+      <div class="priority-grid">
+        <article class="panel priority-one">
+          <div class="panel-title"><div><span class="priority-tag p1">اولویت ۱</span><h3>کارهای مهم‌تر</h3></div><span class="count" id="p1Count">۰/۰</span></div>
+          <form class="add-form" id="p1Form"><input id="p1Input" maxlength="120" placeholder="یک کار مهم اضافه کن..." required><button aria-label="افزودن">+</button></form>
+          <ul class="task-list" id="p1List"></ul>
+        </article>
+        <article class="panel priority-two">
+          <div class="panel-title"><div><span class="priority-tag p2">اولویت ۲</span><h3>کارهای بعدی</h3></div><span class="count" id="p2Count">۰/۰</span></div>
+          <form class="add-form" id="p2Form"><input id="p2Input" maxlength="120" placeholder="کار بعدی رو اضافه کن..." required><button aria-label="افزودن">+</button></form>
+          <ul class="task-list" id="p2List"></ul>
+        </article>
+      </div>
+      <article class="panel">
+        <div class="panel-title"><div><p class="eyebrow">قرارها و زمان‌های ثابت</p><h3>جلسات</h3></div></div>
+        <form class="inline-form" id="meetingForm"><input id="meetingTitle" maxlength="120" placeholder="عنوان جلسه یا قرار..." required><input id="meetingTime" type="time" aria-label="ساعت"><button class="primary-btn">ثبت جلسه</button></form>
+        <ul class="meeting-list" id="meetingList"></ul>
+      </article>
+      <article class="panel">
+        <div class="panel-title"><div><p class="eyebrow">پایان روز</p><h3>یادداشت و ارزیابی</h3></div></div>
+        <textarea id="reflection" rows="4" placeholder="امروز چه گذشت؟ چه چیزی خوب پیش رفت؟ چه چیزی نیاز به اصلاح دارد؟"></textarea>
+        <div class="save-line"><span id="reflectionStatus" class="muted">ذخیره خودکار</span><span class="muted">یادداشت مخصوص همین روز</span></div>
+      </article>
+      <article class="panel">
+        <div class="panel-title"><div><p class="eyebrow">نمای کلی</p><h3>پیشرفت امروز</h3></div><strong id="progressPercent" class="big-number">۰٪</strong></div>
+        <div class="progress-track"><div id="progressBar"></div></div>
+        <p class="muted small" id="progressText">هنوز کاری ثبت نشده است.</p>
+      </article>
+    </section>
+
+    <section class="page" id="page-tracker">
+      <div class="section-head"><div><p class="eyebrow">زمان‌سنجی دستی</p><h2>ثبت مطالعه و مباحثه</h2></div><span class="date-label" id="trackerDate"></span></div>
+      <article class="panel">
+        <p class="muted">هر بار که مطالعه یا مباحثه‌ات تمام شد، مدت همان نوبت را به دقیقه ثبت کن. جمع‌ها خودکار محاسبه می‌شوند.</p>
+        <form id="sessionForm" class="session-form">
+          <label>سرفصل<select id="sessionCategory" required></select></label>
+          <label>مدت نوبت (دقیقه)<input id="sessionMinutes" type="number" min="1" max="1440" inputmode="numeric" placeholder="مثلاً ۴۵" required></label>
+          <label class="wide">یادداشت اختیاری<input id="sessionNote" maxlength="100" placeholder="مثلاً مطالعه مبحث قطع"></label>
+          <button class="primary-btn wide">ثبت این نوبت</button>
+        </form>
+      </article>
+      <div class="summary-grid" id="dailySummary"></div>
+      <article class="panel">
+        <div class="panel-title"><div><p class="eyebrow">ریز نوبت‌ها</p><h3>ثبت‌های امروز</h3></div><strong id="dailyTotal" class="big-number">۰ دقیقه</strong></div>
+        <div id="sessionList" class="session-list"></div>
+      </article>
+      <article class="panel">
+        <div class="panel-title"><div><p class="eyebrow">گزارش هفتگی</p><h3>مجموع هر سرفصل</h3></div><span class="muted small" id="weekRange"></span></div>
+        <div id="weeklySummary" class="weekly-summary"></div>
+        <div class="chart-wrap"><canvas id="weeklyChart" height="230" aria-label="نمودار زمان هفتگی"></canvas></div>
+      </article>
+    </section>
+
+    <section class="page" id="page-method">
+      <div class="section-head"><div><p class="eyebrow">چک‌لیست روزانه</p><h2>روش مطالعه</h2></div><span class="date-label" id="methodDate"></span></div>
+      <div class="method-tabs">
+        <button class="method-tab active" data-method="maka">مکاسب</button>
+        <button class="method-tab" data-method="ras">رسائل</button>
+        <button class="method-tab" data-method="philo">فلسفه</button>
+      </div>
+      <article class="panel">
+        <label class="range-label">محدوده مورد مطالعه امروز
+          <input id="studyRange" maxlength="180" placeholder="مثلاً از ابتدای تنبیه تا پایان...">
+        </label>
+        <div class="save-line"><span class="muted small">اطلاعات هر روز جداگانه ذخیره می‌شود.</span><span id="methodProgress" class="count"></span></div>
+      </article>
+      <div id="checklistRoot"></div>
+    </section>
+
+    <section class="page" id="page-calendar">
+      <div class="section-head"><div><p class="eyebrow">مرور گذشته</p><h2>تقویم و آرشیو</h2></div><span class="date-label">سوابق روزانه</span></div>
+      <article class="panel">
+        <div class="calendar-head"><button id="prevMonth" class="icon-btn" aria-label="ماه قبل">‹</button><h3 id="monthTitle"></h3><button id="nextMonth" class="icon-btn" aria-label="ماه بعد">›</button></div>
+        <div class="calendar-grid weekdays"><span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span></div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+        <p class="muted small">روزهایی که برایشان اطلاعات ثبت کرده‌ای، با نقطه مشخص شده‌اند.</p>
+      </article>
+      <div id="archiveRoot"></div>
+    </section>
+  </main>
+
+  <footer><span>نظم الامر</span><span>اطلاعات روی همین دستگاه ذخیره می‌شود.</span></footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+    }
+  </script>
+</body>
+</html>

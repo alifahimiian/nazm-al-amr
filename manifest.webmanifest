@@ -1,0 +1,25 @@
+{
+  "name": "نظم الامر | پلنر شخصی",
+  "short_name": "نظم الامر",
+  "description": "پلنر شخصی برای برنامه‌ریزی و پیگیری مطالعه",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf7eb",
+  "theme_color": "#174b50",
+  "lang": "fa",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
